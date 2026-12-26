@@ -127,7 +127,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 2. **Offline Verification Scope:** Static inspection verified zero external URLs/CDNs in `frontend/` and localhost-only URLs in `backend/app/agent/router.py` (gated behind `USE_LOCAL_OLLAMA=0`). **OS-level Airplane Mode / network-disabled runtime testing has not yet been executed in an isolated physical environment.**
 3. **PostgreSQL Runtime Testing:** PostgreSQL fallback code and PL/pgSQL audit triggers are implemented in `database.py`, but automated runtime verification was performed against SQLite only.
 4. **DOCX Only for Notices:** `compiler.py` generates `.docx` notices and plain-text email drafts; direct PDF notice export is not implemented.
-5. **JWT Storage & Session Persistence:** The frontend stores the bearer token in `localStorage`, and leaving `AAYVUDESK_JWT_SECRET` blank causes sessions to invalidate on server restart.
+5. **JWT Storage & Session Persistence:** The frontend stores the bearer token in `localStorage`, and leaving `AAYVUDESK_JWT_SECRET` blank causes sessions to invalidate on server restart .
 6. **100K-Row Scaling Notes:** On SQLite (100,000 synthetic CDRs, isolated temp DB): bulk `parse_evidence_file()` took ~30.5s, `find_cross_case_links()` took ~1.8–3.0s (down from 44.2s pre-optimization), and `correlate_call_to_bank()` (100k × 100) took ~10s.
 7. **Legacy `.xls` Files:** Unsupported by `openpyxl`; convert to `.xlsx` or `.csv`.
 
