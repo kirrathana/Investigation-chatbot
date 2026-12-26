@@ -10,22 +10,8 @@ AayvuDesk AI is a localhost-only (`127.0.0.1`) forensic investigation **prototyp
 
 ## Architecture Overview
 
-```mermaid
-flowchart LR
-  IO["Investigating Officer (IO)"] -->|Read-Only Scan (allowed roots)| SCAN["scanner.py (SHA-256)"]
-  SCAN -->|Manual Approval Gate| PARSE["parsers.py (Polars + openpyxl + bulk insert + fingerprints)"]
-  SCAN -->|Manual Trigger (CAF PDF)| OCR["PyMuPDF text layer (+ optional local Tesseract)"]
-  OCR -->|Low-Conf Flags + IO Review| DB[("PostgreSQL or local SQLite")]
-  PARSE -->|Validated Rows + Rejected-Row Log| DB
-  IO -->|EN / தமிழ் / Tanglish Query| NORM["normalizer.py (TN Police Glossary)"]
-  NORM --> ROUTER["router.py (Deterministic + optional 127.0.0.1 Ollama)"]
-  ROUTER --> TOOLS["tools.py (Read-Only SQL/Python Sandbox + Pagination)"]
-  TOOLS <--> DB
-  TOOLS -->|Citation Pills: File + Row + SHA-256| UI["3-Pane Offline UI"]
-  UI -->|Click Pill| INSP["Evidence Inspector (Raw Row + Context + SHA-256)"]
-  IO -->|Draft Notice| DOC["compiler.py (Sec 94 BNSS .docx + Email Draft)"]
-  ADM["Admin Role (403 on IO Ops)"] --> AUDIT["DB-Trigger Append-Only Audit Logs + CSV Export + PII Preview"]
-```
+
+<img width="2136" height="1804" alt="gemini-mermaid" src="https://github.com/user-attachments/assets/b9cfee90-e989-436b-b2f2-12276c96bbc9" />
 
 ---
 
