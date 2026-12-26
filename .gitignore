@@ -1,0 +1,44 @@
+# Runtime SQLite databases & WAL files (NEVER commit)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Generated legal notices & runtime output artifacts
+generated_notices/
+backend/generated_notices/
+*.docx
+
+# Secrets & local environment config
+.env
+.env.*
+!.env.example
+
+# Python bytecode, caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs, temporary files & backups
+*.log
+*.tmp
+*.bak
+logs/
+tmp/
+backups/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Note: Legitimate source files and synthetic demo datasets under test_data/cases/ are intentionally tracked.

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AayvuDesk AI — TN Police Cyber Crime Wing (Offline Forensic Workbench)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="badge-svg" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M18 2L5 7v10c0 8.5 5.6 15.6 13 17 7.4-1.4 13-8.5 13-17V7L18 2z" fill="#13294B" stroke="#D4A72C" stroke-width="2.2"/>
+        <path d="M18 8l2.4 5 5.5.8-4 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-4-3.8 5.5-.8z" fill="#D4A72C"/>
+      </svg>
+      <div>
+        <div class="brand-title">AayvuDesk AI <span class="airgap-pill" id="airgapPill">127.0.0.1 • AIR-GAPPED</span></div>
+        <div class="brand-sub" data-i18n="brandSub">Tamil Nadu Police — Cyber Crime Wing • Offline Forensic Workbench</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="autolock-chip" id="autolockChip" title="30-minute inactivity auto-lock">
+        <span class="dot-green"></span>
+        <span id="autolockTimer">30:00</span>
+      </div>
+
+      <!-- English / Tamil Toggle -->
+      <div class="seg-toggle" role="group" aria-label="Language">
+        <button id="langEnBtn" class="seg-btn active" type="button">EN</button>
+        <button id="langTaBtn" class="seg-btn" type="button">தமிழ்</button>
+      </div>
+
+      <!-- Role Switcher (Real Backend JWT Switch) -->
+      <div class="seg-toggle role-toggle" role="group" aria-label="Role Switcher">
+        <button id="roleIoBtn" class="seg-btn active" type="button" data-i18n="roleIO">IO Mode</button>
+        <button id="roleAdminBtn" class="seg-btn" type="button" data-i18n="roleAdmin">Admin</button>
+      </div>
+
+      <button id="lockBtn" class="btn btn-lock" type="button" data-i18n="lockApp">Lock App</button>
+    </div>
+  </header>
+
+  <!-- STATUS BANNER -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- MAIN 3-PANE WORKSPACE -->
+  <main class="workspace" id="workspace">
+    <!-- LEFT PANE: CASES, READ-ONLY INTAKE & NOTICE COMPILER -->
+    <aside class="pane pane-left">
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="casesTitle">Case Files</h2>
+          <button id="newCaseBtn" class="btn btn-xs btn-outline" type="button" data-i18n="newCase">+ New</button>
+        </div>
+        <div id="caseList" class="case-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="intakeTitle">Read-Only Folder Intake</h2>
+          <span class="tag-readonly" data-i18n="readonlyBadge">RO • SHA-256</span>
+        </div>
+        <div class="intake-controls">
+          <input id="folderPathInput" type="text" class="input input-sm" placeholder="Local evidence folder path..." />
+          <button id="scanFolderBtn" class="btn btn-sm btn-primary" type="button" data-i18n="scanFolder">Scan</button>
+        </div>
+        <div class="hint-text" data-i18n="intakeHint">Files are NEVER auto-ingested. Review SHA-256 inventory and approve manually.</div>
+        <div id="evidenceInventory" class="inventory-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="noticeTitle">Section 94 BNSS Notice</h2>
+          <span class="tag-never-send" data-i18n="neverAutoSend">Never Auto-Sent</span>
+        </div>
+        <div class="form-grid">
+          <select id="noticeTypeSelect" class="input input-sm">
+            <option value="TELECOM_CDR" data-i18n="noticeTelecom">Telecom Nodal (CDR/IPDR/CAF)</option>
+            <option value="BANK_FREEZE" data-i18n="noticeBank">Bank Nodal (Stmt/KYC/Hold)</option>
+          </select>
+          <input id="recipientEntityInput" type="text" class="input input-sm" placeholder="Airtel Nodal Officer / Bank Branch" />
+          <input id="recipientEmailInput" type="email" class="input input-sm" placeholder="nodal.tn@airtel.com" />
+          <input id="officerNameInput" type="text" class="input input-sm" value="Insp. Karthikeyan R." placeholder="IO Name" />
+          <input id="officerPhoneInput" type="text" class="input input-sm" value="044-23452000" placeholder="IO Contact" />
+          <input id="dateRangeInput" type="text" class="input input-sm" placeholder="Date range (e.g. 12-11-2026 to 19-11-2026)" />
+          <button id="generateNoticeBtn" class="btn btn-sm btn-gold" type="button" data-i18n="generateNotice">Generate .docx + Email Draft</button>
+        </div>
+        <div id="noticeHistory" class="notice-history"></div>
+      </section>
+    </aside>
+
+    <!-- CENTER PANE: BILINGUAL AI COWORK CHAT -->
+    <section class="pane pane-center">
+      <div class="chat-header">
+        <div>
+          <div class="chat-title-row">
+            <h2 id="activeCaseTitle" data-i18n="chatTitle">Forensic CoWork Chat</h2>
+            <span class="iso-badge" id="isolationBadge" data-i18n="caseIsolated">Memory Isolated</span>
+          </div>
+          <div class="chat-subtitle" id="activeCaseSubtitle">Select a case to begin deterministic offline analysis.</div>
+        </div>
+        <button id="clearChatBtn" class="btn btn-xs btn-outline" type="button" data-i18n="clearChat">Clear Case Chat</button>
+      </div>
+
+      <!-- Admin 403 RBAC Block View (shown when Admin role is active) -->
+      <div id="adminBlockOverlay" class="admin-block hidden">
+        <div class="admin-block-icon">403</div>
+        <h3 data-i18n="rbacBlockedTitle">Backend RBAC Enforcement: Access Denied (HTTP 403)</h3>
+        <p data-i18n="rbacBlockedDesc">
+          Admin accounts are strictly blocked by FastAPI from case chat, folder parsing, OCR ingestion, raw PII evidence inspection, and Section 94 BNSS notice generation.
+        </p>
+        <div class="rbac-probe-box" id="rbacProbeBox"></div>
+        <button id="testRbacBtn" class="btn btn-sm btn-outline" type="button" data-i18n="verify403Btn">Re-verify Backend 403 Guard</button>
+      </div>
+
+      <!-- Quick-Test Forensic Chips -->
+      <div class="chips-bar" id="quickChips"></div>
+
+      <!-- Chat Thread -->
+      <div class="chat-thread" id="chatThread"></div>
+
+      <!-- Chat Composer -->
+      <form class="chat-composer" id="chatForm">
+        <input
+          id="chatInput"
+          type="text"
+          class="input chat-input"
+          autocomplete="off"
+          placeholder="Ask in English, Tamil, or Tanglish (e.g. '9840911223 night 2 to 4 calls kodu')..."
+        />
+        <button id="sendChatBtn" class="btn btn-primary" type="submit" data-i18n="sendBtn">Analyze</button>
+      </form>
+      <div class="chat-disclaimer" data-i18n="chatDisclaimer">
+        Zero-LLM-Math: All counts & correlations run deterministically in SQL/Python. Findings are verifiable indicators only — never conclusions of guilt.
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: EVIDENCE INSPECTOR (IO) & ADMIN CONSOLE (ADMIN) -->
+    <aside class="pane pane-right">
+      <div class="pane-tabs">
+        <button id="tabInspector" class="tab-btn active" type="button" data-i18n="tabInspector">Evidence Inspector</button>
+        <button id="tabAdmin" class="tab-btn" type="button" data-i18n="tabAdmin">Admin Console</button>
+      </div>
+
+      <!-- Evidence Inspector View -->
+      <div id="inspectorView" class="pane-scroll">
+        <div class="empty-state" id="inspectorEmpty">
+          <div class="empty-icon">🔍</div>
+          <h3 data-i18n="inspectorEmptyTitle">Click Any Blue Citation Pill</h3>
+          <p data-i18n="inspectorEmptyDesc">
+            Inspect the exact source CSV row inside its neighboring context along with the verified full SHA-256 hash.
+          </p>
+        </div>
+        <div id="inspectorContent" class="hidden"></div>
+
+        <section class="card mt-12">
+          <div class="card-head">
+            <h3 data-i18n="fingerprintsTitle">Learn-Once Column Fingerprints</h3>
+            <button id="refreshFingerprintsBtn" class="btn btn-xs btn-outline" type="button">↻</button>
+          </div>
+          <div id="fingerprintList" class="fp-list"></div>
+        </section>
+      </div>
+
+      <!-- Admin-Only Console View -->
+      <div id="adminView" class="pane-scroll hidden">
+        <div id="adminDeniedNotice" class="card warn-card hidden">
+          <strong data-i18n="adminOnlyTitle">Admin Role Required (HTTP 403)</strong>
+          <p data-i18n="adminOnlyDesc">Switch to <b>Admin</b> in the top bar to view append-only audit logs, export CSV, verify SHA-256 hash chain, and preview PII-anonymized records.</p>
+        </div>
+
+        <div id="adminControlsWrap" class="hidden">
+          <section class="card">
+            <div class="card-head">
+              <h3 data-i18n="adminStatusTitle">System Air-Gap & Chain Status</h3>
+              <button id="verifyChainBtn" class="btn btn-xs btn-primary" type="button" data-i18n="verifyChain">Verify Hash Chain</button>
+            </div>
+            <div id="adminStatsGrid" class="stats-grid"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h3 data-i18n="piiPreviewTitle">PII Anonymization Preview</h3>
+              <button id="loadPiiPreviewBtn" class="btn btn-xs btn-gold" type="button" data-i18n="previewPiiBtn">Preview Redacted Data</button>
+            </div>
+            <div class="hint-text" data-i18n="piiHint">Masks names, phones, IMEIs, bank accounts, IDs, and IPs for safe offline model updates.</div>
+            <div id="piiPreviewArea" class="pii-preview-area"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h3 data-i18n="auditLogTitle">Append-Only Audit Logs</h3>
+              <div class="btn-row">
+                <button id="refreshAuditBtn" class="btn btn-xs btn-outline" type="button">↻</button>
+                <button id="exportAuditCsvBtn" class="btn btn-xs btn-outline" type="button" data-i18n="exportCsv">Export CSV</button>
+              </div>
+            </div>
+            <div id="auditLogList" class="audit-list"></div>
+          </section>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL: LOGIN -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-brand">
+        <svg class="badge-svg" viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M18 2L5 7v10c0 8.5 5.6 15.6 13 17 7.4-1.4 13-8.5 13-17V7L18 2z" fill="#13294B" stroke="#D4A72C" stroke-width="2.2"/>
+          <path d="M18 8l2.4 5 5.5.8-4 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-4-3.8 5.5-.8z" fill="#D4A72C"/>
+        </svg>
+        <div>
+          <h2>AayvuDesk AI</h2>
+          <p>TN Police Cyber Crime Wing — Localhost Login</p>
+        </div>
+      </div>
+      <div class="airgap-callout">100% Offline • Strict <code>127.0.0.1</code> Binding • Zero External Calls</div>
+      <form id="loginForm" class="form-grid">
+        <label class="label">Username</label>
+        <input id="loginUsername" class="input" type="text" value="io_chennai" required />
+        <label class="label">Password</label>
+        <input id="loginPassword" class="input" type="password" placeholder="Enter local password from .env or startup log" required />
+        <div id="loginError" class="error-text hidden"></div>
+        <button class="btn btn-primary" type="submit">Sign In Offline</button>
+      </form>
+      <div class="quick-login-row">
+        <button id="quickIoLogin" class="btn btn-xs btn-outline" type="button">Fill IO Username</button>
+        <button id="quickAdminLogin" class="btn btn-xs btn-outline" type="button">Fill Admin Username</button>
+      </div>
+      <div class="creds-note">
+        Credentials are configured via <code>.env</code> (<code>AAYVUDESK_IO_PASS</code> / <code>AAYVUDESK_ADMIN_PASS</code>) or printed once on fresh DB bootstrap.
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOCK SCREEN -->
+  <div id="lockModal" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="lock-icon">🔒</div>
+      <h2 data-i18n="lockedTitle">Session Locked</h2>
+      <p class="hint-text" data-i18n="lockedDesc">Protected by manual lock or 30-minute inactivity policy. Enter password to resume.</p>
+      <form id="unlockForm" class="form-grid">
+        <input id="unlockPassword" class="input" type="password" placeholder="Password" required />
+        <div id="unlockError" class="error-text hidden"></div>
+        <button class="btn btn-primary" type="submit" data-i18n="unlockBtn">Unlock Session</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LOCAL OCR REVIEW -->
+  <div id="ocrModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3>Local OCR Review — Officer Verification Required</h3>
+          <div id="ocrModalMeta" class="hint-text"></div>
+        </div>
+        <button id="closeOcrModal" class="btn btn-xs btn-outline" type="button">✕</button>
+      </div>
+      <div id="ocrFlagsBanner" class="warn-box hidden"></div>
+      <div id="ocrFieldsForm" class="ocr-fields-grid"></div>
+      <div class="modal-footer">
+        <label class="checkbox-label">
+          <input type="checkbox" id="ocrConfirmCheck" />
+          <span>I have verified the extracted CAF fields (including any low-confidence flags) against the source PDF.</span>
+        </label>
+        <button id="approveOcrBtn" class="btn btn-primary" type="button">Confirm & Ingest CAF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOTICE + EMAIL DRAFT -->
+  <div id="noticeModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3 id="noticeModalTitle">Section 94 BNSS Notice Generated</h3>
+          <div id="noticeModalMeta" class="hint-text"></div>
+        </div>
+        <button id="closeNoticeModal" class="btn btn-xs btn-outline" type="button">✕</button>
+      </div>
+      <div id="noticeMissingBanner" class="warn-box hidden"></div>
+      <div class="notice-actions">
+        <a id="noticeDownloadLink" class="btn btn-sm btn-gold" href="#" target="_blank">⬇ Download .docx Notice</a>
+        <button id="copyEmailBtn" class="btn btn-sm btn-primary" type="button">Copy Plain-Text Email Draft</button>
+        <span class="tag-never-send">Manual Dispatch Only — Never Auto-Sent</span>
+      </div>
+      <pre id="noticeEmailPre" class="email-pre"></pre>
+    </div>
+  </div>
+
+  <!-- MODAL: REJECTED ROWS -->
+  <div id="rejectedModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <h3 id="rejectedModalTitle">Rejected Rows Log</h3>
+        <button id="closeRejectedModal" class="btn btn-xs btn-outline" type="button">✕</button>
+      </div>
+      <div id="rejectedRowsBody" class="rejected-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW CASE -->
+  <div id="newCaseModal" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Register New Case</h3>
+        <button id="closeNewCaseModal" class="btn btn-xs btn-outline" type="button">✕</button>
+      </div>
+      <form id="newCaseForm" class="form-grid">
+        <input id="ncNumber" class="input input-sm" placeholder="Case No. (e.g. TN-CCW-2026-0210)" required />
+        <input id="ncTitle" class="input input-sm" placeholder="Case Title" required />
+        <input id="ncFir" class="input input-sm" placeholder="FIR Number" />
+        <input id="ncStation" class="input input-sm" value="Chennai Central Cyber Crime PS" />
+        <input id="ncDistrict" class="input input-sm" value="Chennai" />
+        <input id="ncAmount" class="input input-sm" type="number" placeholder="Amount lost (INR)" />
+        <input id="ncFolder" class="input input-sm" placeholder="Read-only evidence folder path" />
+        <button class="btn btn-primary btn-sm" type="submit">Create Case</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
